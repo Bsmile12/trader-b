@@ -367,6 +367,48 @@ body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px
 .lightbox.open{display:flex}
 .lightbox img{max-width:92vw;max-height:92vh;border-radius:10px}
 .lb-close{position:fixed;top:18px;right:22px;background:none;border:none;color:#fff;font-size:26px;cursor:pointer}
+
+/* ── ECO CALENDAR ── */
+.eco-grid{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start}
+@media(max-width:960px){.eco-grid{grid-template-columns:1fr}}
+.eco-table{width:100%;border-collapse:collapse}
+.eco-th{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--tx3);padding:8px 12px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.eco-row{border-bottom:1px solid var(--bd);cursor:pointer;transition:background .12s}
+.eco-row:hover{background:rgba(255,255,255,.025)}
+.eco-row:last-child{border-bottom:none}
+.eco-row.high .eco-impact{background:var(--ra);color:var(--r)}
+.eco-row.medium .eco-impact{background:rgba(255,140,0,.12);color:#ff8c00}
+.eco-row.low .eco-impact{background:var(--s3);color:var(--tx3)}
+.eco-td{padding:11px 12px;font-size:13px;vertical-align:middle}
+.eco-time{font-family:var(--mono);font-size:12px;color:var(--tx2);white-space:nowrap}
+.eco-flag{font-size:18px}
+.eco-event{font-weight:500;color:var(--tx)}
+.eco-country{font-size:11px;color:var(--tx3);margin-top:2px}
+.eco-impact{font-size:9px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
+.eco-val{font-family:var(--mono);font-size:13px;text-align:right;white-space:nowrap}
+.eco-val.beat{color:var(--g)}.eco-val.miss{color:var(--r)}.eco-val.inline-v{color:var(--tx2)}
+.eco-countdown{font-family:var(--mono);font-size:11px;color:var(--y);white-space:nowrap}
+.eco-countdown.soon{color:var(--r);animation:blink 1s infinite}
+.eco-section-hd{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--tx3);padding:14px 12px 6px;display:flex;align-items:center;gap:8px}
+.eco-section-hd span{flex:1;height:1px;background:var(--bd)}
+.impact-filter{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.ifchip{padding:5px 13px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--bd2);background:var(--s2);color:var(--tx2);transition:all .15s}
+.ifchip.on.high{background:var(--ra);color:var(--r);border-color:rgba(255,79,106,.28)}
+.ifchip.on.med{background:rgba(255,140,0,.12);color:#ff8c00;border-color:rgba(255,140,0,.28)}
+.ifchip.on.low{background:var(--s3);color:var(--tx2);border-color:var(--bd2)}
+.ifchip.on.all{background:var(--ya);color:var(--y);border-color:rgba(245,200,66,.28)}
+.next-event{background:linear-gradient(135deg,rgba(245,200,66,.08),rgba(245,200,66,.02));border:1px solid rgba(245,200,66,.2);border-radius:var(--rad);padding:16px 18px;margin-bottom:14px}
+.ne-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--y);margin-bottom:8px}
+.ne-name{font-size:16px;font-weight:600;margin-bottom:4px}
+.ne-meta{font-size:12px;color:var(--tx2);display:flex;gap:12px;flex-wrap:wrap}
+.ne-timer{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--y);margin-top:8px}
+.prev-actual{display:flex;gap:8px;margin-top:6px}
+.pa-box{flex:1;background:var(--s2);border-radius:var(--rad3);padding:8px 10px;text-align:center}
+.pa-lbl{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.pa-val{font-family:var(--mono);font-size:14px;font-weight:700}
+.eco-empty{text-align:center;padding:48px 20px;color:var(--tx3)}
+.eco-skeleton{background:var(--s3);border-radius:4px;height:13px;animation:sk 1.5s infinite;margin:2px 0}
+
 </style>
 </head>
 <body>
@@ -385,6 +427,9 @@ body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px
     </button>
     <button class="nb" onclick="showPage('forex',this)">
       <span class="live-pip" style="background:var(--b)"></span>Forex News
+    </button>
+    <button class="nb" onclick="showPage('ecocal',this)">
+      <span class="live-pip" style="background:var(--y);animation:blink 2s infinite"></span>Eco Calendar
     </button>
   </nav>
 </div>
@@ -594,6 +639,60 @@ body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px
   </div>
 </div>
 
+
+<!-- ══ ECO CALENDAR ══ -->
+<div id="page-ecocal" class="page">
+  <div class="pbar-header">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="pbar-title" style="color:var(--y)">📅 Economic Calendar</div>
+      <div class="live-badge lb-load" id="eco-status">Loading</div>
+      <div id="eco-updated" style="font-size:11px;color:var(--tx3)"></div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      <select id="eco-range" onchange="loadEcoCal()" style="background:var(--s3);border:1px solid var(--bd2);color:var(--tx);border-radius:var(--rad2);padding:5px 12px;font-size:12px;font-family:var(--sans);outline:none;cursor:pointer">
+        <option value="today">Today</option>
+        <option value="week">This Week</option>
+        <option value="next">Next Week</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="loadEcoCal()">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <div class="impact-filter">
+    <button class="ifchip on all" data-imp="all" onclick="setImpFilter(this,'all')">🌐 All</button>
+    <button class="ifchip" data-imp="high" onclick="setImpFilter(this,'high')">🔴 High Impact</button>
+    <button class="ifchip" data-imp="medium" onclick="setImpFilter(this,'medium')">🟠 Medium</button>
+    <button class="ifchip" data-imp="low" onclick="setImpFilter(this,'low')">⚪ Low</button>
+  </div>
+
+  <div class="eco-grid">
+    <!-- Left: calendar table -->
+    <div>
+      <div id="eco-next-event"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="eco-table-wrap"></div>
+      </div>
+      <button class="more-btn" id="eco-more" style="display:none" onclick="ecoLoadMore()">Show more events</button>
+    </div>
+
+    <!-- Right: sidebar -->
+    <div style="display:flex;flex-direction:column;gap:13px">
+      <div class="card">
+        <div class="cl">🔑 Key Events This Week</div>
+        <div id="eco-key-events"></div>
+      </div>
+      <div class="card">
+        <div class="cl">🌍 Countries</div>
+        <div id="eco-countries" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:2px"></div>
+      </div>
+      <div class="card">
+        <div class="cl">📊 Impact Summary</div>
+        <div id="eco-impact-summary"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 </div><!-- /app -->
 
 <!-- MODALS -->
@@ -703,6 +802,9 @@ function showPage(id,btn){
     if(!forexInit){forexInit=true;loadForexFeed();}
     if(fxAuto&&!fxTimer) fxTimer=setInterval(()=>{if(document.getElementById('page-forex').classList.contains('active'))loadForexFeed();},120000);
   } else { clearInterval(fxTimer);fxTimer=null; }
+  if(id==='ecocal'){
+    if(!ecoCalInit){ecoCalInit=true;loadEcoCal();}
+  }
 }
 
 // ══ DASHBOARD ══
@@ -1051,6 +1153,314 @@ function fxSearch(term){
 }
 function catLabel(c){return{majors:'💵 Majors',gold:'🥇 Gold',oil:'🛢 Oil',crypto:'₿ Crypto',fed:'🏦 Fed/CB',asia:'🌏 Asia'}[c]||c;}
 function toggleFxAuto(){fxAuto=!fxAuto;document.getElementById('fx-auto-btn').textContent=`⏱ Auto ${fxAuto?'ON':'OFF'}`;if(fxAuto&&!fxTimer)fxTimer=setInterval(()=>{if(document.getElementById('page-forex').classList.contains('active'))loadForexFeed();},120000);else if(!fxAuto&&fxTimer){clearInterval(fxTimer);fxTimer=null;}}
+
+
+// ══ ECO CALENDAR ══
+const FINNHUB_KEY = 'd8e59r9r01qm5ffvmtigd8e59r9r01qm5ffvmtj0';
+let ecoAllEvents = [], ecoShown = 0, ecoImpFilter = 'all', ecoCalInit = false;
+
+const HIGH_IMPACT = [
+  'nonfarm','non-farm','nfp','unemployment','cpi','consumer price',
+  'gdp','fomc','federal funds','interest rate','pce','retail sales',
+  'ism manufacturing','ism services','jobless claims','core inflation',
+  'ppi','producer price','trade balance','housing starts','building permits',
+  'durable goods','michigan sentiment','consumer confidence','ecb','boe rate',
+  'rba rate','boj','inflation','payroll'
+];
+const MED_IMPACT = [
+  'ism','pmi','manufacturing','services','industrial','factory orders',
+  'new home sales','existing home sales','current account','budget',
+  'business confidence','zew','ifo','employment change'
+];
+
+const COUNTRY_FLAGS = {
+  'US':'🇺🇸','EUR':'🇪🇺','GB':'🇬🇧','JP':'🇯🇵','AU':'🇦🇺',
+  'CA':'🇨🇦','CH':'🇨🇭','NZ':'🇳🇿','CN':'🇨🇳','DE':'🇩🇪','FR':'🇫🇷'
+};
+
+function getImpact(event) {
+  const name = (event.event||'').toLowerCase();
+  if (HIGH_IMPACT.some(k => name.includes(k))) return 'high';
+  if (MED_IMPACT.some(k => name.includes(k))) return 'medium';
+  return 'low';
+}
+
+function getDateRange(range) {
+  const now = new Date();
+  let from, to;
+  if (range === 'today') {
+    from = to = now.toISOString().split('T')[0];
+  } else if (range === 'week') {
+    const day = now.getDay();
+    const mon = new Date(now); mon.setDate(now.getDate() - (day===0?6:day-1));
+    const fri = new Date(mon); fri.setDate(mon.getDate() + 6);
+    from = mon.toISOString().split('T')[0];
+    to   = fri.toISOString().split('T')[0];
+  } else {
+    const day = now.getDay();
+    const nextMon = new Date(now); nextMon.setDate(now.getDate() + (7-(day===0?7:day-1)));
+    const nextFri = new Date(nextMon); nextFri.setDate(nextMon.getDate() + 6);
+    from = nextMon.toISOString().split('T')[0];
+    to   = nextFri.toISOString().split('T')[0];
+  }
+  return { from, to };
+}
+
+async function loadEcoCal() {
+  setEcoStatus('lb-load', 'Loading');
+  document.getElementById('eco-table-wrap').innerHTML = Array(8).fill(0).map(()=>`
+    <div style="padding:13px 14px;border-bottom:1px solid var(--bd);display:flex;gap:12px;align-items:center">
+      <div class="eco-skeleton" style="width:42px;height:12px;flex-shrink:0"></div>
+      <div style="flex:1"><div class="eco-skeleton" style="width:65%"></div><div class="eco-skeleton" style="width:40%;height:10px;margin-top:5px"></div></div>
+      <div class="eco-skeleton" style="width:50px;height:12px"></div>
+    </div>`).join('');
+
+  const range = document.getElementById('eco-range').value;
+  const { from, to } = getDateRange(range);
+
+  try {
+    const url = `https://finnhub.io/api/v1/calendar/economic?from=${from}&to=${to}&token=${FINNHUB_KEY}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) throw new Error('API error: ' + res.status);
+    const data = await res.json();
+    let events = (data.economicCalendar || []);
+
+    // Add impact level
+    events = events.map(e => ({ ...e, _impact: getImpact(e) }));
+
+    // Sort by time
+    events.sort((a, b) => new Date(a.time||a.date||0) - new Date(b.time||b.date||0));
+
+    ecoAllEvents = events;
+    ecoShown = 0;
+
+    renderEcoTable();
+    renderEcoNextEvent();
+    renderEcoKeyEvents();
+    renderEcoCountries();
+    renderEcoImpactSummary();
+
+    const now = new Date();
+    document.getElementById('eco-updated').textContent =
+      `Updated ${now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} · ${events.length} events`;
+    setEcoStatus('lb-ok', 'Live');
+  } catch(e) {
+    document.getElementById('eco-table-wrap').innerHTML =
+      `<div class="eco-empty"><div style="font-size:32px;margin-bottom:10px">⚠️</div><div style="font-size:14px;margin-bottom:6px">Failed to load</div><div style="font-size:12px;color:var(--tx3)">${e.message}</div><button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="loadEcoCal()">Retry</button></div>`;
+    setEcoStatus('lb-live', 'Error');
+  }
+}
+
+function setEcoStatus(cls, txt) {
+  const el = document.getElementById('eco-status');
+  if (el) { el.className = 'live-badge ' + cls; el.textContent = txt; }
+}
+
+function getFilteredEvents() {
+  if (ecoImpFilter === 'all') return ecoAllEvents;
+  return ecoAllEvents.filter(e => e._impact === ecoImpFilter);
+}
+
+function renderEcoTable() {
+  const filtered = getFilteredEvents();
+  if (!filtered.length) {
+    document.getElementById('eco-table-wrap').innerHTML =
+      `<div class="eco-empty"><div style="font-size:32px;margin-bottom:10px">📭</div><div>No events found</div></div>`;
+    document.getElementById('eco-more').style.display = 'none';
+    return;
+  }
+
+  const PAGE = 20;
+  const page = filtered.slice(0, ecoShown + PAGE);
+  ecoShown = page.length;
+
+  // Group by date
+  const byDate = {};
+  page.forEach(e => {
+    const d = (e.time||e.date||'').split('T')[0];
+    if (!byDate[d]) byDate[d] = [];
+    byDate[d].push(e);
+  });
+
+  let html = '<table class="eco-table"><thead><tr>' +
+    '<th class="eco-th">Time</th>' +
+    '<th class="eco-th">Event</th>' +
+    '<th class="eco-th" style="text-align:center">Impact</th>' +
+    '<th class="eco-th" style="text-align:right">Actual</th>' +
+    '<th class="eco-th" style="text-align:right">Forecast</th>' +
+    '<th class="eco-th" style="text-align:right">Previous</th>' +
+    '</tr></thead><tbody>';
+
+  const today = new Date().toISOString().split('T')[0];
+
+  for (const [date, events] of Object.entries(byDate)) {
+    const d = new Date(date);
+    const isToday = date === today;
+    const dateLabel = isToday ? '📅 Today — ' + d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})
+      : d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+    html += `<tr><td colspan="6" class="eco-section-hd">${isToday?'<span style="color:var(--y)">●</span>':''}${dateLabel}<span></span></td></tr>`;
+
+    events.forEach(e => {
+      const flag = COUNTRY_FLAGS[e.country] || '🌐';
+      const timeStr = e.time ? new Date(e.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : e.date||'';
+      const actual = e.actual != null ? e.actual : '—';
+      const forecast = e.estimate != null ? e.estimate : (e.forecast != null ? e.forecast : '—');
+      const prev = e.prev != null ? e.prev : (e.previous != null ? e.previous : '—');
+
+      // Beat/miss comparison
+      let actualCls = 'inline-v';
+      if (actual !== '—' && forecast !== '—') {
+        const a = parseFloat(actual), f = parseFloat(forecast);
+        if (!isNaN(a) && !isNaN(f)) actualCls = a >= f ? 'beat' : 'miss';
+      }
+
+      const countdown = getCountdown(e.time || e.date);
+      const isUpcoming = !e.actual && countdown;
+
+      html += `<tr class="eco-row ${e._impact}">
+        <td class="eco-td eco-time">
+          ${timeStr}
+          ${isUpcoming ? `<div class="eco-countdown${countdown.includes('min') && parseInt(countdown) < 30 ? ' soon' : ''}">${countdown}</div>` : ''}
+        </td>
+        <td class="eco-td">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:17px">${flag}</span>
+            <div>
+              <div class="eco-event">${esc(e.event||'')}</div>
+              <div class="eco-country">${e.country||''} ${e.unit||''}</div>
+            </div>
+          </div>
+        </td>
+        <td class="eco-td" style="text-align:center">
+          <span class="eco-impact">${e._impact}</span>
+        </td>
+        <td class="eco-td eco-val ${actualCls}">${actual !== '—' ? actual+(e.unit||'') : '<span style="color:var(--tx3)">—</span>'}</td>
+        <td class="eco-td eco-val inline-v">${forecast !== '—' ? forecast+(e.unit||'') : '<span style="color:var(--tx3)">—</span>'}</td>
+        <td class="eco-td eco-val inline-v">${prev !== '—' ? prev+(e.unit||'') : '<span style="color:var(--tx3)">—</span>'}</td>
+      </tr>`;
+    });
+  }
+
+  html += '</tbody></table>';
+  document.getElementById('eco-table-wrap').innerHTML = html;
+  document.getElementById('eco-more').style.display = ecoShown < filtered.length ? 'block' : 'none';
+}
+
+function ecoLoadMore() { renderEcoTable(); }
+
+function getCountdown(timeStr) {
+  if (!timeStr) return null;
+  const diff = new Date(timeStr).getTime() - Date.now();
+  if (diff < 0 || diff > 7 * 24 * 3600000) return null;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  if (h > 0) return `in ${h}h ${m}m`;
+  if (m > 0) return `in ${m}m`;
+  return 'Now';
+}
+
+function renderEcoNextEvent() {
+  const el = document.getElementById('eco-next-event');
+  if (!el) return;
+  const now = Date.now();
+  const upcoming = ecoAllEvents.filter(e => {
+    if (!e.time && !e.date) return false;
+    return new Date(e.time||e.date).getTime() > now;
+  });
+  if (!upcoming.length) { el.innerHTML = ''; return; }
+
+  // Prefer high impact next event
+  const next = upcoming.find(e => e._impact === 'high') || upcoming[0];
+  const flag = COUNTRY_FLAGS[next.country] || '🌐';
+  const forecast = next.estimate != null ? next.estimate : (next.forecast != null ? next.forecast : null);
+  const prev = next.prev != null ? next.prev : (next.previous != null ? next.previous : null);
+  const countdown = getCountdown(next.time || next.date);
+
+  el.innerHTML = `<div class="next-event" style="margin-bottom:14px">
+    <div class="ne-label">⚡ Next High Impact Event</div>
+    <div class="ne-name">${flag} ${esc(next.event||'')}</div>
+    <div class="ne-meta">
+      <span>${next.country||''}</span>
+      <span>${next.time ? new Date(next.time).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}) + ' ' + new Date(next.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : next.date||''}</span>
+    </div>
+    ${countdown ? `<div class="ne-timer" id="next-timer">${countdown}</div>` : ''}
+    <div class="prev-actual" style="margin-top:10px">
+      <div class="pa-box"><div class="pa-lbl">Forecast</div><div class="pa-val" style="color:var(--b)">${forecast != null ? forecast+(next.unit||'') : '—'}</div></div>
+      <div class="pa-box"><div class="pa-lbl">Previous</div><div class="pa-val" style="color:var(--tx2)">${prev != null ? prev+(next.unit||'') : '—'}</div></div>
+      <div class="pa-box"><div class="pa-lbl">Actual</div><div class="pa-val ${next.actual!=null?(parseFloat(next.actual)>=(forecast!=null?parseFloat(forecast):parseFloat(next.actual))?'beat':'miss'):'inline-v'}">${next.actual != null ? next.actual+(next.unit||'') : 'Pending'}</div></div>
+    </div>
+  </div>`;
+}
+
+function renderEcoKeyEvents() {
+  const el = document.getElementById('eco-key-events'); if (!el) return;
+  const key = ecoAllEvents.filter(e => e._impact === 'high').slice(0, 8);
+  if (!key.length) { el.innerHTML = '<div style="color:var(--tx3);font-size:12px;padding:6px 0">No high impact events found</div>'; return; }
+  const now = Date.now();
+  el.innerHTML = key.map(e => {
+    const flag = COUNTRY_FLAGS[e.country]||'🌐';
+    const isPast = e.actual != null;
+    const timeStr = e.time ? new Date(e.time).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) : e.date||'';
+    return `<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bd)">
+      <span style="font-size:16px">${flag}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.event||'')}</div>
+        <div style="font-size:11px;color:var(--tx3)">${e.country||''} · ${timeStr}</div>
+      </div>
+      ${isPast ? `<span class="eco-impact" style="background:var(--ga);color:var(--g)">Done</span>` : `<span class="eco-impact" style="background:var(--ya);color:var(--y)">Soon</span>`}
+    </div>`;
+  }).join('');
+}
+
+function renderEcoCountries() {
+  const el = document.getElementById('eco-countries'); if (!el) return;
+  const seen = new Set();
+  ecoAllEvents.forEach(e => { if (e.country) seen.add(e.country); });
+  el.innerHTML = [...seen].map(c => {
+    const flag = COUNTRY_FLAGS[c]||'🌐';
+    const count = ecoAllEvents.filter(e=>e.country===c).length;
+    return `<div style="display:flex;align-items:center;gap:4px;padding:4px 9px;background:var(--s2);border-radius:5px;cursor:pointer;font-size:12px" title="${c}: ${count} events"><span>${flag}</span><span style="color:var(--tx2)">${c}</span><span style="color:var(--tx3);font-size:10px">${count}</span></div>`;
+  }).join('');
+}
+
+function renderEcoImpactSummary() {
+  const el = document.getElementById('eco-impact-summary'); if (!el) return;
+  const high = ecoAllEvents.filter(e=>e._impact==='high').length;
+  const med  = ecoAllEvents.filter(e=>e._impact==='medium').length;
+  const low  = ecoAllEvents.filter(e=>e._impact==='low').length;
+  const total = ecoAllEvents.length || 1;
+  el.innerHTML = [
+    ['🔴 High Impact', high, 'var(--r)'],
+    ['🟠 Medium', med, '#ff8c00'],
+    ['⚪ Low', low, 'var(--tx3)'],
+  ].map(([lbl, n, col]) => `
+    <div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bd)">
+      <div style="flex:1;font-size:12.5px">${lbl}</div>
+      <div style="font-family:var(--mono);font-size:13px;font-weight:700;color:${col}">${n}</div>
+    </div>`).join('') +
+    `<div style="font-size:11px;color:var(--tx3);margin-top:8px">Total: ${total} events</div>`;
+}
+
+function setImpFilter(btn, f) {
+  ecoImpFilter = f;
+  document.querySelectorAll('.ifchip').forEach(b => b.classList.remove('on','high','med','low','all'));
+  btn.classList.add('on', f==='high'?'high':f==='medium'?'med':f==='low'?'low':'all');
+  ecoShown = 0;
+  renderEcoTable();
+}
+
+// Countdown live update
+setInterval(() => {
+  const timerEl = document.getElementById('next-timer');
+  if (!timerEl) return;
+  const now = Date.now();
+  const upcoming = ecoAllEvents.find(e => e.time && new Date(e.time).getTime() > now);
+  if (upcoming) {
+    const cd = getCountdown(upcoming.time);
+    if (cd) timerEl.textContent = cd;
+  }
+}, 30000);
 
 // ══ TICKER INTERVAL ══
 setInterval(updateTicker,7000);
